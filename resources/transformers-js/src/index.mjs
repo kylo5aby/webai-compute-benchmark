@@ -325,6 +325,22 @@ class TextToSpeech {
             device: this.device,
             dtype: "fp32",
         });
+        await this.preloadVoice("af_heart");
+    }
+
+    // kokoro-js hardcodes a fetch of the voice file from huggingface.co and looks in the
+    // "kokoro-voices" Cache API entry first. Seed that cache from the local models directory so
+    // that no network access is needed.
+    async preloadVoice(voice) {
+        const remoteUrl = `https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/${voice}.bin`;
+        const localUrl = `${env.localModelPath}/onnx-community/Kokoro-82M-v1.0-ONNX/voices/${voice}.bin`;
+        const cache = await caches.open("kokoro-voices");
+        if (await cache.match(remoteUrl))
+            return;
+        const response = await fetch(localUrl);
+        if (!response.ok)
+            throw new Error(`Failed to load local voice file ${localUrl}: ${response.status}`);
+        await cache.put(remoteUrl, response);
     }
 
     async run() {

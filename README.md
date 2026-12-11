@@ -16,6 +16,29 @@ See the Speedometer repo for a more detailed explanation, e.g., in which phases 
     - Shared files are in `resources/shared/`, which is depended-upon as a local package.
     - The default suite / tests to run are in `resources/default-tests.mjs`.
 
+## Building Behind a Proxy / Using a Mirror
+
+`npm run build` in each workload group first runs a `prebuild` script (`src/download-models.mjs`) that downloads models into `resources/<workload-group>/models/`. Downloaded models are recorded in `models/cache.json` and skipped on later builds (pass `--force` to the script to re-download).
+
+If the model hosts are not directly reachable (e.g. behind a corporate proxy), set:
+
+- `NODE_USE_ENV_PROXY=1`: Node's `fetch` / `node-fetch` ignore `HTTP_PROXY` / `HTTPS_PROXY` by default (Node >= 24 supports this flag). Without it, downloads connect directly and time out.
+- `HF_ENDPOINT` (`transformers-js` only): download from a Hugging Face mirror instead of `https://huggingface.co`, e.g. `https://hf-mirror.com`. `litert-js` downloads from `qaihub-public-assets.s3.us-west-2.amazonaws.com`, so it does not need this.
+
+```
+# bash
+HF_ENDPOINT=https://hf-mirror.com NODE_USE_ENV_PROXY=1 npm run build
+
+# PowerShell
+$env:HF_ENDPOINT="https://hf-mirror.com"; $env:NODE_USE_ENV_PROXY="1"; npm run build
+```
+
+Notes:
+
+- Once `models/` is populated, later builds do not need these variables.
+- Download failures are only logged and do not fail the `prebuild` script. If the build or workload later fails on a missing model, check that the expected files exist under `models/` (e.g. `transformers-js/models/onnx-community/Kokoro-82M-v1.0-ONNX/onnx/model.onnx`, about 325 MB) and re-run.
+- If `npm install` fails on a native package's install script because it cannot download binaries through the proxy, `npm install --ignore-scripts` is safe for these workloads, which only build browser bundles.
+
 ## How to Run Individual Workload
 
 - If you have not done that yet, run `npm install` and `npm run build` inside `resources/<workload-group>/` to produce output in `dist/`.

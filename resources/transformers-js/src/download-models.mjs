@@ -7,6 +7,8 @@ import { retry } from "../../shared/download-utils.mjs";
 
 const MODEL_DIR = "./models";
 env.localModelPath = MODEL_DIR;
+const HF_HOST = (process.env.HF_ENDPOINT || "https://huggingface.co").replace(/\/+$/, "");
+env.remoteHost = `${HF_HOST}/`;
 const CACHE_VERSION = 1;
 
 const MODELS_TO_DOWNLOAD = [
@@ -45,13 +47,14 @@ const MODELS_TO_DOWNLOAD = [
 const MOBILECLIP_MODELS_TO_DOWNLOAD = [{ modelClass: AutoTokenizer }, { modelClass: AutoProcessor }, { modelClass: CLIPTextModelWithProjection, dtype: "q4" }, { modelClass: CLIPVisionModelWithProjection, dtype: "q4" }];
 
 const KOKORO_REPO = "onnx-community/Kokoro-82M-v1.0-ONNX";
-const KOKORO_FILES = ["model.onnx", "config.json", "tokenizer.json", "tokenizer_config.json"];
+// voices/af_heart.bin is the default voice of kokoro-js. kokoro-js otherwise fetches it from huggingface.co at runtime.
+const KOKORO_FILES = ["model.onnx", "config.json", "tokenizer.json", "tokenizer_config.json", "voices/af_heart.bin"];
 
 function getHuggingFaceUrl(repo, filename, branch = "main") {
     if (filename.endsWith(".onnx")) {
-        return `https://huggingface.co/${repo}/resolve/${branch}/onnx/${filename}`;
+        return `${HF_HOST}/${repo}/resolve/${branch}/onnx/${filename}`;
     }
-    return `https://huggingface.co/${repo}/resolve/${branch}/${filename}`;
+    return `${HF_HOST}/${repo}/resolve/${branch}/${filename}`;
 }
 
 async function downloadModels() {
@@ -153,6 +156,7 @@ async function downloadModels() {
                 outputPath = path.join(onnxDir, filename);
             } else {
                 outputPath = path.join(kokoroModelPath, filename);
+                fs.mkdirSync(path.dirname(outputPath), { recursive: true });
             }
 
             console.log(`  Downloading ${filename}...`);

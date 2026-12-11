@@ -135,6 +135,10 @@ const SPAWN_OPTIONS = Object.freeze({
 
 async function spawnCaptureStdout(binary, args, options = {}) {
     options = Object.assign(options, SPAWN_OPTIONS);
+    // On Windows, npm/npx are .cmd shims, which cannot be spawned without a shell (ENOENT).
+    if (process.platform === "win32" && (binary === "npm" || binary === "npx")) {
+        options.shell = true;
+    }
     const childProcess = spawn(binary, args, options);
     childProcess.stdout.pipe(process.stdout);
     if (childProcess.stderr) {
